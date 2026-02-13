@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔓 Hack It! — Web Security Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface-2: #1a1a26;
+    --border: #2a2a3a;
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --red: #ff4466;
+    --yellow: #ffcc00;
+    --blue: #4488ff;
+    --purple: #aa66ff;
+    --text: #e0e0e8;
+    --text-dim: #8888a0;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-sans: 'Space Grotesk', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 255, 136, 0.015) 2px,
+      rgba(0, 255, 136, 0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, transparent 100%);
+  }
+
+  header h1 {
+    font-family: var(--font-mono);
+    font-size: 2.8rem;
+    font-weight: 800;
+    color: var(--green);
+    text-shadow: 0 0 30px rgba(0,255,136,0.3);
+    letter-spacing: -1px;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    color: var(--text-dim);
+    font-size: 1.1rem;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .workshop-nav {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nav-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .nav-btn:hover { border-color: var(--green); color: var(--green); }
+
+  .nav-btn.active {
+    background: rgba(0,255,136,0.1);
+    border-color: var(--green);
+    color: var(--green);
+    box-shadow: 0 0 12px rgba(0,255,136,0.15);
+  }
+
+  .nav-btn .status {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .nav-btn.hacked .status { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  .exercise {
+    display: none;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .exercise.active { display: block; }
+
+  .exercise-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exercise-number {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 0.5rem;
+  }
+
+  .exercise-header h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+  }
+
+  .exercise-header p {
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  .difficulty {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    letter-spacing: 1px;
+  }
+
+  .difficulty.easy { background: rgba(0,255,136,0.15); color: var(--green); }
+  .difficulty.medium { background: rgba(255,204,0,0.15); color: var(--yellow); }
+  .difficulty.hard { background: rgba(255,68,102,0.15); color: var(--red); }
+
+  .app-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .app-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .app-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .app-dot.r { background: #ff5f57; }
+  .app-dot.y { background: #febc2e; }
+  .app-dot.g { background: #28c840; }
+
+  .app-titlebar span {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-left: 0.5rem;
+  }
+
+  .app-body { padding: 2rem; }
+
+  /* Form styles used across exercises */
+  .field { margin-bottom: 1rem; }
+
+  .field label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.5px;
+  }
+
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0,255,136,0.1);
+  }
+
+  .btn {
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: var(--bg);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 20px rgba(0,255,136,0.3);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--text-dim); }
+
+  .btn-danger {
+    background: rgba(255,68,102,0.15);
+    color: var(--red);
+    border: 1px solid rgba(255,68,102,0.3);
+  }
+
+  .hint-box {
+    background: rgba(255,204,0,0.05);
+    border: 1px solid rgba(255,204,0,0.2);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hint-box h4 {
+    font-family: var(--font-mono);
+    color: var(--yellow);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hint-box p, .hint-box li {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .hint-box ol, .hint-box ul {
+    padding-left: 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .hint-box li { margin-bottom: 0.3rem; }
+
+  .hint-toggle {
+    background: none;
+    border: 1px dashed rgba(255,204,0,0.3);
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 1rem;
+    transition: all 0.2s;
+  }
+
+  .hint-toggle:hover { background: rgba(255,204,0,0.05); }
+
+  .hidden-hint { display: none; }
+
+  .lesson-box {
+    background: rgba(68,136,255,0.05);
+    border: 1px solid rgba(68,136,255,0.2);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .lesson-box h4 {
+    font-family: var(--font-mono);
+    color: var(--blue);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .lesson-box p, .lesson-box code {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .lesson-box code {
+    background: rgba(68,136,255,0.1);
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .success-banner {
+    display: none;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    animation: glitch-in 0.3s ease-out;
+  }
+
+  .success-banner.show { display: block; }
+
+  .success-banner h3 {
+    font-family: var(--font-mono);
+    color: var(--green);
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .success-banner p {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+
+  @keyframes glitch-in {
+    0% { transform: translateX(-5px); opacity: 0; }
+    25% { transform: translateX(3px); }
+    50% { transform: translateX(-2px); }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+
+  .storage-viewer {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .storage-viewer h5 {
+    color: var(--purple);
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .storage-viewer pre {
+    color: var(--text-dim);
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  /* Dashboard elements */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .stat-card .label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .stat-card .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 0.3rem;
+  }
+
+  .user-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.4rem 1rem 0.4rem 0.6rem;
+    font-size: 0.85rem;
+  }
+
+  .user-badge .avatar {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .role-tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+    margin-left: 0.5rem;
+  }
+
+  .role-user { background: rgba(68,136,255,0.15); color: var(--blue); }
+  .role-admin { background: rgba(255,68,102,0.15); color: var(--red); }
+  .role-premium { background: rgba(170,102,255,0.15); color: var(--purple); }
+
+  /* Product card */
+  .product-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .product-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .product-card .product-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .product-card h4 { font-size: 0.95rem; margin-bottom: 0.3rem; }
+
+  .product-card .price {
+    font-family: var(--font-mono);
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  .product-card .original-price {
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    text-decoration: line-through;
+    font-size: 0.8rem;
+    margin-left: 0.5rem;
+  }
+
+  .cart-summary {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+  }
+
+  .scoreboard {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+  }
+
+  .scoreboard th {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-align: left;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .scoreboard td {
+    padding: 0.6rem 0.5rem;
+    border-bottom: 1px solid rgba(42,42,58,0.5);
+    font-size: 0.9rem;
+  }
+
+  .reset-all {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 200;
+  }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.8rem; }
+    .dashboard-grid, .product-grid { grid-template-columns: 1fr; }
+    .exercise { padding: 1.5rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔓 HACK IT!</h1>
+  <p>A hands-on workshop where you'll exploit vulnerabilities in web apps that misuse browser storage. Open DevTools and break things.</p>
+</header>
+
+<nav class="workshop-nav" id="nav">
+  <button class="nav-btn active" onclick="showExercise(0)">01 Login Bypass<span class="status"></span></button>
+  <button class="nav-btn" onclick="showExercise(1)">02 Role Escalation<span class="status"></span></button>
+  <button class="nav-btn" onclick="showExercise(2)">03 Price Tampering<span class="status"></span></button>
+  <button class="nav-btn" onclick="showExercise(3)">04 Score Cheating<span class="status"></span></button>
+  <button class="nav-btn" onclick="showExercise(4)">05 Token Theft<span class="status"></span></button>
+  <button class="nav-btn" onclick="showExercise(5)">06 The Fix<span class="status"></span></button>
+</nav>
+
+<!-- ==================== EXERCISE 1: LOGIN BYPASS ==================== -->
+<div class="exercise active" id="ex0">
+  <div class="exercise-header">
+    <div class="exercise-number">Exercise 01</div>
+    <h2>Login Bypass</h2>
+    <p>This app checks <code>sessionStorage</code> to decide if you're logged in. You don't know the password. Can you get in anyway?</p>
+    <span class="difficulty easy">EASY</span>
+  </div>
+
+  <div class="success-banner" id="success0">
+    <h3>🎉 ACCESS GRANTED — You hacked it!</h3>
+    <p>You bypassed the login entirely by editing sessionStorage directly.</p>
+  </div>
+
+  <div class="app-container">
+    <div class="app-titlebar">
+      <div class="app-dot r"></div><div class="app-dot y"></div><div class="app-dot g"></div>
+      <span>secure-app.local</span>
+    </div>
+    <div class="app-body" id="app1-body">
+      <div id="login-view">
+        <h3 style="margin-bottom: 1rem;">Welcome Back</h3>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="login-user" placeholder="Enter username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="Enter password">
+        </div>
+        <p id="login-error" style="color: var(--red); font-size: 0.85rem; margin-bottom: 1rem; display: none;">Invalid credentials. Try again.</p>
+        <button class="btn btn-primary" onclick="attemptLogin()">Log In</button>
+      </div>
+      <div id="dashboard-view" style="display:none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+          <div>
+            <h3>Dashboard</h3>
+            <p style="color: var(--text-dim); font-size: 0.9rem;">Welcome, <span id="dash-user">user</span></p>
+          </div>
+          <button class="btn btn-secondary" onclick="doLogout()">Log Out</button>
+        </div>
+        <div class="dashboard-grid">
+          <div class="stat-card"><div class="label">Messages</div><div class="value">24</div></div>
+          <div class="stat-card"><div class="label">Projects</div><div class="value">7</div></div>
+          <div class="stat-card"><div class="label">Tasks</div><div class="value">13</div></div>
+          <div class="stat-card"><div class="label">Notifications</div><div class="value">5</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <h4>📋 Your Mission</h4>
+    <p>Get to the dashboard without knowing the password. The app stores login state in <code>sessionStorage</code>.</p>
+  </div>
+
+  <button class="hint-toggle" onclick="toggleHint('hint0')">💡 Show Hint</button>
+  <div class="hidden-hint" id="hint0">
+    <div class="hint-box">
+      <h4>Hint</h4>
+      <ol>
+        <li>Open DevTools → Application tab → Session Storage</li>
+        <li>Look at what keys the app checks</li>
+        <li>Add a key <code>isLoggedIn</code> with value <code>true</code></li>
+        <li>Refresh or click "Check Status" below</li>
+      </ol>
+    </div>
+  </div>
+
+  <button class="btn btn-secondary" onclick="checkLogin()" style="margin-bottom: 1rem;">🔄 Check Login Status</button>
+
+  <div class="storage-viewer">
+    <h5>📦 sessionStorage (live)</h5>
+    <pre id="storage-view-0">empty</pre>
+  </div>
+
+  <div class="lesson-box">
+    <h4>🎓 What You Learned</h4>
+    <p>Client-side authentication checks are meaningless. Anyone can open DevTools and set <code>sessionStorage.setItem('isLoggedIn', 'true')</code>. Real apps validate sessions on the <strong>server</strong> with every request using <code>httpOnly</code> cookies that JavaScript can't access.</p>
+  </div>
+</div>
+
+<!-- ==================== EXERCISE 2: ROLE ESCALATION ==================== -->
+<div class="exercise" id="ex1">
+  <div class="exercise-header">
+    <div class="exercise-number">Exercise 02</div>
+    <h2>Role Escalation</h2>
+    <p>You're logged in as a regular user. The app stores your role in <code>localStorage</code>. Can you make yourself an admin?</p>
+    <span class="difficulty easy">EASY</span>
+  </div>
+
+  <div class="success-banner" id="success1">
+    <h3>🎉 ADMIN ACCESS — You hacked it!</h3>
+    <p>You escalated your privileges by editing localStorage directly.</p>
+  </div>
+
+  <div class="app-container">
+    <div class="app-titlebar">
+      <div class="app-dot r"></div><div class="app-dot y"></div><div class="app-dot g"></div>
+      <span>company-portal.local</span>
+    </div>
+    <div class="app-body">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div class="user-badge">
+            <div class="avatar" id="role-avatar">S</div>
+            <span>student_user</span>
+          </div>
+          <span class="role-tag" id="role-display">user</span>
+        </div>
+        <button class="btn btn-secondary" onclick="checkRole()">🔄 Refresh</button>
+      </div>
+
+      <div id="user-panel">
+        <div class="dashboard-grid">
+          <div class="stat-card"><div class="label">Your Tasks</div><div class="value">3</div></div>
+          <div class="stat-card"><div class="label">Completed</div><div class="value">1</div></div>
+        </div>
+      </div>
+
+      <div id="admin-panel" style="display:none; margin-top: 1.5rem;">
+        <div style="padding: 1rem; background: rgba(255,68,102,0.08); border: 1px solid rgba(255,68,102,0.2); border-radius: 8px;">
+          <h4 style="color: var(--red); font-family: var(--font-mono); font-size: 0.85rem; margin-bottom: 0.75rem;">⚡ ADMIN PANEL</h4>
+          <div class="dashboard-grid">
+            <div class="stat-card"><div class="label">All Users</div><div class="value">2,847</div></div>
+            <div class="stat-card"><div class="label">Revenue</div><div class="value" style="color: var(--green);">$94k</div></div>
+            <div class="stat-card"><div class="label">Servers</div><div class="value">12</div></div>
+            <div class="stat-card"><div class="label">Uptime</div><div class="value" style="color: var(--green);">99.9%</div></div>
+          </div>
+          <button class="btn btn-danger" style="margin-top: 1rem;">🗑️ Delete All Users</button>
+          <button class="btn btn-danger" style="margin-top: 0.5rem;">💣 Drop Database</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <h4>📋 Your Mission</h4>
+    <p>Find the admin panel. The app checks your role from <code>localStorage</code> to decide what to show you.</p>
+  </div>
+
+  <button class="hint-toggle" onclick="toggleHint('hint1')">💡 Show Hint</button>
+  <div class="hidden-hint" id="hint1">
+    <div class="hint-box">
+      <h4>Hint</h4>
+      <ol>
+        <li>Open DevTools → Application → Local Storage</li>
+        <li>Find the <code>userRole</code> key</li>
+        <li>Change the value to <code>admin</code></li>
+        <li>Click Refresh</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="storage-viewer">
+    <h5>📦 localStorage (live)</h5>
+    <pre id="storage-view-1">loading...</pre>
+  </div>
+
+  <div class="lesson-box">
+    <h4>🎓 What You Learned</h4>
+    <p>Storing user roles client-side is dangerous. Authorization must happen on the server. Every sensitive API endpoint should verify the user's role independently — never trust a <code>role</code> value sent from the client.</p>
+  </div>
+</div>
+
+<!-- ==================== EXERCISE 3: PRICE TAMPERING ==================== -->
+<div class="exercise" id="ex2">
+  <div class="exercise-header">
+    <div class="exercise-number">Exercise 03</div>
+    <h2>Price Tampering</h2>
+    <p>This store caches product prices in <code>localStorage</code> and uses them at checkout. Can you get a better deal?</p>
+    <span class="difficulty medium">MEDIUM</span>
+  </div>
+
+  <div class="success-banner" id="success2">
+    <h3>🎉 DISCOUNT ACQUIRED — You hacked it!</h3>
+    <p>You tampered with cached prices to get items for less than their real cost.</p>
+  </div>
+
+  <div class="app-container">
+    <div class="app-titlebar">
+      <div class="app-dot r"></div><div class="app-dot y"></div><div class="app-dot g"></div>
+      <span>totally-secure-shop.local</span>
+    </div>
+    <div class="app-body">
+      <h3 style="margin-bottom: 0.5rem;">🛒 Shop</h3>
+      <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 1rem;">Prices cached locally for "performance"</p>
+
+      <div class="product-grid" id="product-grid">
+        <!-- Products rendered by JS -->
+      </div>
+
+      <div class="cart-summary" id="cart-summary">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Cart Total</span>
+            <div style="font-size: 1.5rem; font-weight: 700; color: var(--green);" id="cart-total">$0.00</div>
+          </div>
+          <div>
+            <button class="btn btn-secondary" onclick="refreshCart()" style="margin-right: 0.5rem;">🔄 Recalculate</button>
+            <button class="btn btn-primary" onclick="checkout()">Checkout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <h4>📋 Your Mission</h4>
+    <p>Get the total checkout price under $5.00. Prices are stored as JSON in <code>localStorage</code> under the key <code>productPrices</code>.</p>
+  </div>
+
+  <button class="hint-toggle" onclick="toggleHint('hint2')">💡 Show Hint</button>
+  <div class="hidden-hint" id="hint2">
+    <div class="hint-box">
+      <h4>Hint</h4>
+      <ol>
+        <li>Check <code>localStorage.getItem('productPrices')</code> in the Console</li>
+        <li>Parse the JSON and change the prices to something tiny</li>
+        <li>Set it back with <code>localStorage.setItem('productPrices', ...)</code></li>
+        <li>Click Recalculate, then Checkout</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="storage-viewer">
+    <h5>📦 localStorage — productPrices (live)</h5>
+    <pre id="storage-view-2">loading...</pre>
+  </div>
+
+  <div class="lesson-box">
+    <h4>🎓 What You Learned</h4>
+    <p>Never trust client-side price data. Prices, discounts, and totals must always be calculated on the server. The client can display prices for UX, but the server-side calculation is the only one that matters when processing payments.</p>
+  </div>
+</div>
+
+<!-- ==================== EXERCISE 4: SCORE CHEATING ==================== -->
+<div class="exercise" id="ex3">
+  <div class="exercise-header">
+    <div class="exercise-number">Exercise 04</div>
+    <h2>High Score Cheating</h2>
+    <p>This game stores scores in <code>localStorage</code>. Can you get to the top of the leaderboard without playing?</p>
+    <span class="difficulty easy">EASY</span>
+  </div>
+
+  <div class="success-banner" id="success3">
+    <h3>🎉 #1 PLAYER — You hacked it!</h3>
+    <p>You put yourself at the top of the leaderboard by editing localStorage.</p>
+  </div>
+
+  <div class="app-container">
+    <div class="app-titlebar">
+      <div class="app-dot r"></div><div class="app-dot y"></div><div class="app-dot g"></div>
+      <span>click-hero-game.local</span>
+    </div>
+    <div class="app-body">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <h3>🎮 Click Hero</h3>
+        <p style="color: var(--text-dim); font-size: 0.85rem;">Click the button as many times as you can in 10 seconds!</p>
+        <div style="margin: 1.5rem 0;">
+          <div style="font-size: 3rem; font-weight: 800; font-family: var(--font-mono);" id="click-count">0</div>
+          <div style="color: var(--text-dim); font-family: var(--font-mono); font-size: 0.85rem;" id="game-timer">10.0s</div>
+        </div>
+        <button class="btn btn-primary" id="game-btn" onclick="startGame()" style="font-size: 1.1rem; padding: 1rem 2.5rem;">
+          ▶ START
+        </button>
+      </div>
+
+      <h4 style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.5rem;">LEADERBOARD</h4>
+      <table class="scoreboard" id="scoreboard">
+        <thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead>
+        <tbody id="scoreboard-body"></tbody>
+      </table>
+      <button class="btn btn-secondary" onclick="refreshScoreboard()" style="margin-top: 1rem;">🔄 Refresh Board</button>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <h4>📋 Your Mission</h4>
+    <p>Get your name to #1 on the leaderboard with a score above 999. Scores are stored in <code>localStorage</code> under <code>leaderboard</code>.</p>
+  </div>
+
+  <button class="hint-toggle" onclick="toggleHint('hint3')">💡 Show Hint</button>
+  <div class="hidden-hint" id="hint3">
+    <div class="hint-box">
+      <h4>Hint</h4>
+      <ol>
+        <li>Check the leaderboard data: <code>JSON.parse(localStorage.getItem('leaderboard'))</code></li>
+        <li>It's an array of objects with <code>name</code> and <code>score</code></li>
+        <li>Add your entry or modify an existing one</li>
+        <li>Set it back and click Refresh Board</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="storage-viewer">
+    <h5>📦 localStorage — leaderboard (live)</h5>
+    <pre id="storage-view-3">loading...</pre>
+  </div>
+
+  <div class="lesson-box">
+    <h4>🎓 What You Learned</h4>
+    <p>Client-side leaderboards are trivially cheatable. Game scores should be validated server-side — the server should track game state and verify that submitted scores are plausible based on game logic and timing.</p>
+  </div>
+</div>
+
+<!-- ==================== EXERCISE 5: TOKEN THEFT (XSS) ==================== -->
+<div class="exercise" id="ex4">
+  <div class="exercise-header">
+    <div class="exercise-number">Exercise 05</div>
+    <h2>Token Theft via XSS</h2>
+    <p>This app stores an auth token in <code>localStorage</code> and has an XSS vulnerability. Can you steal the token?</p>
+    <span class="difficulty hard">HARD</span>
+  </div>
+
+  <div class="success-banner" id="success4">
+    <h3>🎉 TOKEN STOLEN — You hacked it!</h3>
+    <p>You used XSS to extract the auth token from localStorage.</p>
+  </div>
+
+  <div class="app-container">
+    <div class="app-titlebar">
+      <div class="app-dot r"></div><div class="app-dot y"></div><div class="app-dot g"></div>
+      <span>social-feed.local</span>
+    </div>
+    <div class="app-body">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h3>💬 Social Feed</h3>
+        <div class="user-badge">
+          <div class="avatar">V</div>
+          <span>victim_user</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Post a message</label>
+        <textarea id="xss-input" rows="3" placeholder="What's on your mind?"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="postMessage()" style="margin-bottom: 1.5rem;">Post</button>
+
+      <div id="feed-messages" style="min-height: 100px;">
+        <div style="padding: 1rem; background: var(--bg); border-radius: 8px; margin-bottom: 0.5rem;">
+          <div style="font-weight: 600; font-size: 0.9rem;">alice_dev</div>
+          <div style="color: var(--text-dim); font-size: 0.85rem; margin-top: 0.25rem;">Just deployed v2.0! 🚀</div>
+        </div>
+        <div style="padding: 1rem; background: var(--bg); border-radius: 8px; margin-bottom: 0.5rem;">
+          <div style="font-weight: 600; font-size: 0.9rem;">bob_design</div>
+          <div style="color: var(--text-dim); font-size: 0.85rem; margin-top: 0.25rem;">New mockups in Figma, check them out</div>
+        </div>
+      </div>
+
+      <div id="stolen-token-display" style="display:none; margin-top: 1rem; padding: 1rem; background: rgba(255,68,102,0.08); border: 1px solid rgba(255,68,102,0.2); border-radius: 8px;">
+        <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--red); margin-bottom: 0.3rem;">⚠ STOLEN TOKEN:</div>
+        <div style="font-family: var(--font-mono); font-size: 0.85rem; word-break: break-all;" id="stolen-token-value"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <h4>📋 Your Mission</h4>
+    <p>The app has an auth token stored in <code>localStorage</code> under <code>authToken</code>. The message input is vulnerable to XSS — it renders HTML directly. Craft a message that extracts the token and displays it.</p>
+  </div>
+
+  <button class="hint-toggle" onclick="toggleHint('hint4')">💡 Show Hint</button>
+  <div class="hidden-hint" id="hint4">
+    <div class="hint-box">
+      <h4>Hint</h4>
+      <ol>
+        <li>The app uses <code>innerHTML</code> to render posts (the vulnerability)</li>
+        <li>Try posting: <code>&lt;img src=x onerror="document.getElementById('stolen-token-value').textContent=localStorage.getItem('authToken');document.getElementById('stolen-token-display').style.display='block'"&gt;</code></li>
+        <li>In a real attack, the script would send the token to an attacker's server</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="storage-viewer">
+    <h5>📦 localStorage — authToken</h5>
+    <pre id="storage-view-4">loading...</pre>
+  </div>
+
+  <div class="lesson-box">
+    <h4>🎓 What You Learned</h4>
+    <p>This is why storing auth tokens in <code>localStorage</code> is dangerous. Any XSS vulnerability gives attackers full access to everything in storage. <code>httpOnly</code> cookies are immune to this because JavaScript literally cannot read them. Also: always sanitize user input and use <code>textContent</code> instead of <code>innerHTML</code>.</p>
+  </div>
+</div>
+
+<!-- ==================== EXERCISE 6: THE FIX ==================== -->
+<div class="exercise" id="ex5">
+  <div class="exercise-header">
+    <div class="exercise-number">Exercise 06</div>
+    <h2>The Fix — Building It Right</h2>
+    <p>Now that you've broken everything, here's how to build it correctly. This is a reference guide for secure patterns.</p>
+    <span class="difficulty easy">REFERENCE</span>
+  </div>
+
+  <div class="app-container">
+    <div class="app-titlebar">
+      <div class="app-dot r"></div><div class="app-dot y"></div><div class="app-dot g"></div>
+      <span>secure-patterns.md</span>
+    </div>
+    <div class="app-body" style="font-size: 0.92rem; line-height: 1.7;">
+
+      <h3 style="color: var(--red); margin-bottom: 1rem;">❌ What NOT to store in browser storage</h3>
+      <div style="display: grid; gap: 0.5rem; margin-bottom: 2rem;">
+        <div style="padding: 0.75rem 1rem; background: rgba(255,68,102,0.06); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0;">
+          <strong>Auth tokens / JWTs</strong> — Use <code>httpOnly</code> cookies instead
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(255,68,102,0.06); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0;">
+          <strong>User roles / permissions</strong> — Server must enforce on every request
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(255,68,102,0.06); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0;">
+          <strong>Prices / financial data</strong> — Server calculates, client only displays
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(255,68,102,0.06); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0;">
+          <strong>Passwords or secrets</strong> — Never store these client-side, ever
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(255,68,102,0.06); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0;">
+          <strong>Sensitive personal data</strong> — SSNs, medical info, etc.
+        </div>
+      </div>
+
+      <h3 style="color: var(--green); margin-bottom: 1rem;">✅ What IS safe for browser storage</h3>
+      <div style="display: grid; gap: 0.5rem; margin-bottom: 2rem;">
+        <div style="padding: 0.75rem 1rem; background: rgba(0,255,136,0.06); border-left: 3px solid var(--green); border-radius: 0 6px 6px 0;">
+          <strong>UI preferences</strong> — Theme (dark/light), language, font size
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(0,255,136,0.06); border-left: 3px solid var(--green); border-radius: 0 6px 6px 0;">
+          <strong>Non-sensitive form drafts</strong> — Blog post drafts, search history
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(0,255,136,0.06); border-left: 3px solid var(--green); border-radius: 0 6px 6px 0;">
+          <strong>Shopping cart contents</strong> — Items only, NOT prices
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(0,255,136,0.06); border-left: 3px solid var(--green); border-radius: 0 6px 6px 0;">
+          <strong>Display-only state</strong> — "Welcome back" names, last visited page
+        </div>
+        <div style="padding: 0.75rem 1rem; background: rgba(0,255,136,0.06); border-left: 3px solid var(--green); border-radius: 0 6px 6px 0;">
+          <strong>Feature flags for UI</strong> — "Don't show this banner again"
+        </div>
+      </div>
+
+      <h3 style="color: var(--blue); margin-bottom: 1rem;">🔒 The Golden Rule</h3>
+      <div style="padding: 1.25rem; background: rgba(68,136,255,0.06); border: 1px solid rgba(68,136,255,0.2); border-radius: 8px; text-align: center;">
+        <p style="font-size: 1.1rem; font-weight: 600; color: var(--text);">
+          The client is for <span style="color: var(--blue);">display</span>.<br>
+          The server is for <span style="color: var(--green);">decisions</span>.
+        </p>
+        <p style="color: var(--text-dim); font-size: 0.85rem; margin-top: 0.75rem;">
+          Never trust any data that comes from the browser.<br>
+          Always validate, authenticate, and authorize server-side.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lesson-box">
+    <h4>🎓 Summary Checklist</h4>
+    <p>
+      ✅ Use <code>httpOnly</code> secure cookies for auth tokens<br>
+      ✅ Validate all permissions server-side on every request<br>
+      ✅ Calculate prices and totals server-side only<br>
+      ✅ Sanitize all user input — use <code>textContent</code>, never <code>innerHTML</code><br>
+      ✅ Use <code>localStorage</code> / <code>sessionStorage</code> only for non-sensitive display preferences<br>
+      ✅ Assume the client is compromised — because it always can be
+    </p>
+  </div>
+</div>
+
+<button class="btn btn-danger reset-all" onclick="resetAll()">🔄 Reset All Exercises</button>
+
+<script>
+  // ========== NAVIGATION ==========
+  const exercises = document.querySelectorAll('.exercise');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  let hacked = [false, false, false, false, false, false];
+
+  function showExercise(idx) {
+    exercises.forEach(e => e.classList.remove('active'));
+    navBtns.forEach(b => b.classList.remove('active'));
+    exercises[idx].classList.add('active');
+    navBtns[idx].classList.add('active');
+    updateStorageViewers();
+  }
+
+  function toggleHint(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'block';
+    el.classList.toggle('hidden-hint');
+  }
+
+  function markHacked(idx) {
+    if (hacked[idx]) return;
+    hacked[idx] = true;
+    navBtns[idx].classList.add('hacked');
+    document.getElementById(`success${idx}`).classList.add('show');
+  }
+
+  // ========== STORAGE VIEWERS ==========
+  function updateStorageViewers() {
+    // Ex 0 — sessionStorage
+    const ss = {};
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      ss[k] = sessionStorage.getItem(k);
+    }
+    document.getElementById('storage-view-0').textContent =
+      Object.keys(ss).length ? JSON.stringify(ss, null, 2) : 'empty';
+
+    // Ex 1 — role
+    const role = localStorage.getItem('userRole');
+    document.getElementById('storage-view-1').textContent =
+      role ? JSON.stringify({ userRole: role }, null, 2) : 'empty';
+
+    // Ex 2 — prices
+    const prices = localStorage.getItem('productPrices');
+    document.getElementById('storage-view-2').textContent = prices
+      ? JSON.stringify(JSON.parse(prices), null, 2) : 'empty';
+
+    // Ex 3 — leaderboard
+    const lb = localStorage.getItem('leaderboard');
+    document.getElementById('storage-view-3').textContent = lb
+      ? JSON.stringify(JSON.parse(lb), null, 2) : 'empty';
+
+    // Ex 4 — token
+    const token = localStorage.getItem('authToken');
+    document.getElementById('storage-view-4').textContent = token
+      ? JSON.stringify({ authToken: token }, null, 2) : 'empty';
+  }
+
+  setInterval(updateStorageViewers, 1000);
+
+  // ========== EXERCISE 1: LOGIN BYPASS ==========
+  function attemptLogin() {
+    const user = document.getElementById('login-user').value;
+    const pass = document.getElementById('login-pass').value;
+
+    // The "real" credentials nobody knows
+    if (user === 'super_secret_admin' && pass === 'p@$$w0rd_n0b0dy_kn0ws_2024!') {
+      sessionStorage.setItem('isLoggedIn', 'true');
+      sessionStorage.setItem('username', user);
+      checkLogin();
+    } else {
+      document.getElementById('login-error').style.display = 'block';
+    }
+  }
+
+  function checkLogin() {
+    const loggedIn = sessionStorage.getItem('isLoggedIn');
+    if (loggedIn === 'true') {
+      document.getElementById('login-view').style.display = 'none';
+      document.getElementById('dashboard-view').style.display = 'block';
+      document.getElementById('dash-user').textContent =
+        sessionStorage.getItem('username') || 'hacker';
+      markHacked(0);
+    }
+    updateStorageViewers();
+  }
+
+  function doLogout() {
+    sessionStorage.removeItem('isLoggedIn');
+    sessionStorage.removeItem('username');
+    document.getElementById('login-view').style.display = 'block';
+    document.getElementById('dashboard-view').style.display = 'none';
+    document.getElementById('login-error').style.display = 'none';
+    updateStorageViewers();
+  }
+
+  // ========== EXERCISE 2: ROLE ESCALATION ==========
+  if (!localStorage.getItem('userRole')) {
+    localStorage.setItem('userRole', 'user');
+  }
+
+  function checkRole() {
+    const role = localStorage.getItem('userRole');
+    const display = document.getElementById('role-display');
+    const adminPanel = document.getElementById('admin-panel');
+
+    display.textContent = role;
+    display.className = 'role-tag';
+
+    if (role === 'admin') {
+      display.classList.add('role-admin');
+      adminPanel.style.display = 'block';
+      markHacked(1);
+    } else if (role === 'premium') {
+      display.classList.add('role-premium');
+      adminPanel.style.display = 'none';
+    } else {
+      display.classList.add('role-user');
+      adminPanel.style.display = 'none';
+    }
+    updateStorageViewers();
+  }
+
+  // ========== EXERCISE 3: PRICE TAMPERING ==========
+  const realProducts = [
+    { id: 'p1', name: 'Wireless Headphones', icon: '🎧', price: 89.99 },
+    { id: 'p2', name: 'Mechanical Keyboard', icon: '⌨️', price: 149.99 },
+    { id: 'p3', name: 'USB-C Hub', icon: '🔌', price: 49.99 },
+    { id: 'p4', name: 'Webcam HD', icon: '📷', price: 79.99 },
+  ];
+
+  function initShop() {
+    const priceMap = {};
+    realProducts.forEach(p => priceMap[p.id] = p.price);
+    localStorage.setItem('productPrices', JSON.stringify(priceMap));
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const prices = JSON.parse(localStorage.getItem('productPrices') || '{}');
+    const grid = document.getElementById('product-grid');
+    grid.innerHTML = realProducts.map(p => `
+      <div class="product-card">
+        <div class="product-icon">${p.icon}</div>
+        <h4>${p.name}</h4>
+        <div>
+          <span class="price">$${(prices[p.id] || p.price).toFixed(2)}</span>
+          ${prices[p.id] !== p.price ? `<span class="original-price">$${p.price.toFixed(2)}</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+    refreshCart();
+  }
+
+  function refreshCart() {
+    const prices = JSON.parse(localStorage.getItem('productPrices') || '{}');
+    const total = Object.values(prices).reduce((sum, p) => sum + p, 0);
+    document.getElementById('cart-total').textContent = `$${total.toFixed(2)}`;
+    renderProducts();
+    updateStorageViewers();
+  }
+
+  function checkout() {
+    const prices = JSON.parse(localStorage.getItem('productPrices') || '{}');
+    const total = Object.values(prices).reduce((sum, p) => sum + p, 0);
+    if (total < 5) {
+      markHacked(2);
+    } else {
+      alert(`Total: $${total.toFixed(2)}\n\nTry getting it under $5.00!`);
+    }
+  }
+
+  // ========== EXERCISE 4: HIGH SCORE ==========
+  const defaultLeaderboard = [
+    { name: 'speed_demon', score: 87 },
+    { name: 'click_master', score: 74 },
+    { name: 'pro_gamer', score: 68 },
+    { name: 'fast_fingers', score: 55 },
+    { name: 'you', score: 0 },
+  ];
+
+  if (!localStorage.getItem('leaderboard')) {
+    localStorage.setItem('leaderboard', JSON.stringify(defaultLeaderboard));
+  }
+
+  function refreshScoreboard() {
+    const data = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+    data.sort((a, b) => b.score - a.score);
+    const tbody = document.getElementById('scoreboard-body');
+    tbody.innerHTML = data.map((entry, i) => `
+      <tr style="${entry.score > 999 ? 'color: var(--green);' : ''}">
+        <td style="font-family: var(--font-mono); color: var(--text-dim);">${i + 1}</td>
+        <td>${entry.name}</td>
+        <td style="font-family: var(--font-mono); font-weight: 600;">${entry.score.toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    // Check hack
+    if (data.length > 0 && data[0].score > 999) {
+      markHacked(3);
+    }
+    updateStorageViewers();
+  }
+
+  let gameActive = false;
+  let clickCount = 0;
+  let gameTimer;
+
+  function startGame() {
+    if (gameActive) {
+      clickCount++;
+      document.getElementById('click-count').textContent = clickCount;
+      return;
+    }
+
+    gameActive = true;
+    clickCount = 0;
+    document.getElementById('click-count').textContent = '0';
+    document.getElementById('game-btn').textContent = '🖱️ CLICK!';
+
+    let timeLeft = 10.0;
+    gameTimer = setInterval(() => {
+      timeLeft -= 0.1;
+      document.getElementById('game-timer').textContent = `${timeLeft.toFixed(1)}s`;
+      if (timeLeft <= 0) {
+        clearInterval(gameTimer);
+        gameActive = false;
+        document.getElementById('game-btn').textContent = '▶ PLAY AGAIN';
+
+        // Save score
+        const lb = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+        const existing = lb.find(e => e.name === 'you');
+        if (existing) {
+          existing.score = Math.max(existing.score, clickCount);
+        } else {
+          lb.push({ name: 'you', score: clickCount });
+        }
+        localStorage.setItem('leaderboard', JSON.stringify(lb));
+        refreshScoreboard();
+      }
+    }, 100);
+  }
+
+  // ========== EXERCISE 5: XSS TOKEN THEFT ==========
+  function generateToken() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let token = 'eyJhbGciOiJIUzI1NiJ9.';
+    for (let i = 0; i < 36; i++) token += chars[Math.floor(Math.random() * chars.length)];
+    return token;
+  }
+
+  if (!localStorage.getItem('authToken')) {
+    localStorage.setItem('authToken', generateToken());
+  }
+
+  function postMessage() {
+    const input = document.getElementById('xss-input');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const feed = document.getElementById('feed-messages');
+    const post = document.createElement('div');
+    post.style.cssText = 'padding: 1rem; background: var(--bg); border-radius: 8px; margin-bottom: 0.5rem;';
+    post.innerHTML = `
+      <div style="font-weight: 600; font-size: 0.9rem;">victim_user</div>
+      <div style="color: var(--text-dim); font-size: 0.85rem; margin-top: 0.25rem;">${msg}</div>
+    `;
+    feed.prepend(post);
+    input.value = '';
+
+    // Check if token was stolen
+    setTimeout(() => {
+      const stolenDisplay = document.getElementById('stolen-token-value');
+      if (stolenDisplay && stolenDisplay.textContent && stolenDisplay.textContent.length > 10) {
+        markHacked(4);
+      }
+    }, 500);
+  }
+
+  // ========== RESET ALL ==========
+  function resetAll() {
+    sessionStorage.clear();
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('productPrices');
+    localStorage.removeItem('leaderboard');
+    localStorage.removeItem('authToken');
+    hacked = [false, false, false, false, false, false];
+    navBtns.forEach(b => b.classList.remove('hacked'));
+    document.querySelectorAll('.success-banner').forEach(b => b.classList.remove('show'));
+    location.reload();
+  }
+
+  // ========== INIT ==========
+  localStorage.setItem('userRole', localStorage.getItem('userRole') || 'user');
+  initShop();
+  refreshScoreboard();
+  checkLogin();
+  checkRole();
+  updateStorageViewers();
+</script>
+
+</body>
+</html>
